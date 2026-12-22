@@ -3,8 +3,11 @@ const LS = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch 
   keys(p) { const o = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(p)) o.push(k); } } catch {} return o.sort(); } };
 const CODE = /^P27\.([\w-]{20,200})\.([A-Za-z0-9]{40,100})$/;
 let conn = LS.get('p27s:conn'), gcal = LS.get('p27c:cal'), state = '', busy = false, again = false, timer, lastCal = 0, stale = false, fails = 0;
+// Items the Google script does not know yet stay waiting on the device until the script is updated.
+const FIRST = 'set|habit|check|water|sleep|mood|cig|top|goal|ms|task|event|money';
+const sendable = () => { const ok = (LS.get('p27s:rev')?.types || FIRST).split('|'); return LS.keys('p27q:').filter(q => ok.includes(q.slice(5).split(':')[0])); };
 const Sync = {
-  waiting: () => LS.keys('p27q:').length + LS.keys('p27o:').length,
+  waiting: () => sendable().length + LS.keys('p27o:').length,
   changed(k) { if (!conn) return; LS.set('p27q:' + k, 1); this.soon(); },
   soon(ms = 1500) { clearTimeout(timer); timer = setTimeout(() => this.run(), ms); },
   op(o) { LS.set(`p27o:${Date.now()}-${uid()}`, o); this.soon(300); },
@@ -37,7 +40,7 @@ const Sync = {
   },
   async once() {
     const me = conn, cur = LS.get('p27s:rev') || {}, ops = LS.keys('p27o:').slice(0, 100), sent = [];
-    for (const q of LS.keys('p27q:').slice(0, 500)) { const k = q.slice(5), r = Store.mem.get(k); if (r) sent.push([k, r]); else LS.del(q); }
+    for (const q of sendable().slice(0, 500)) { const k = q.slice(5), r = Store.mem.get(k); if (r) sent.push([k, r]); else LS.del(q); }
     const cal = !!ops.length || sent.some(([k]) => k.startsWith('event:')) || Date.now() - lastCal > 300000;
     const stop = new AbortController(), to = setTimeout(() => stop.abort(), 90000);
     let a;
@@ -59,14 +62,14 @@ const Sync = {
     for (const id of a.opsDone) if (ops.includes(id)) LS.del(id);
     // a different or new Google sheet: send everything this device has
     if (cur.store && cur.store !== a.store) { for (const k of Store.mem.keys()) LS.set('p27q:' + k, 1); again = true; }
-    LS.set('p27s:rev', { store: a.store, rev: a.rev }); LS.set('p27s:last', Date.now());
+    LS.set('p27s:rev', { store: a.store, rev: a.rev, types: a.types }); LS.set('p27s:last', Date.now());
     if (a.cal) {
       const kept = (gcal?.events || []).filter(e => a.cal.failed.includes(e.c)), n = { calendars: a.cal.calendars, events: [...a.cal.events, ...kept] };
       if (JSON.stringify(n) !== JSON.stringify(gcal)) { gcal = n; LS.set('p27c:cal', n); ch = true; }
       lastCal = Date.now();
     }
     if (ops.length) ch = true;
-    if (LS.keys('p27q:').length) again = true;
+    if (sendable().length) again = true;
     if (ch) { if (typing()) stale = true; else render(); }
     if (a.errors.length) toast(a.errors[0]);
   }

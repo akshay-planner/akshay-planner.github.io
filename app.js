@@ -276,7 +276,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') document.bod
 addEventListener('hashchange', go);
 
 // Another tab changed something, a new day began, or the time of day moved on.
-const typing = () => /INPUT|SELECT/.test(document.activeElement?.tagName) || $('#dlg').open;
+const typing = () => /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName) || $('#dlg').open;
 addEventListener('storage', () => { Store.load(); if (!typing()) render(); });
 function fresh() {
   const d = today();

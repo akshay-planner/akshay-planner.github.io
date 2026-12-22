@@ -1,7 +1,7 @@
 // Every item is its own record {v: value, t: time changed}, saved on this device.
 // v = null means deleted. Keeping t lets the later Google sync merge devices item by item.
 const PRE = 'p27:';
-const KEY_OK = /^(set|habit|check|water|sleep|mood|cig|top|goal|ms|task|event|money)(:[A-Za-z0-9-]+){1,2}$/;
+const KEY_OK = /^(set|habit|check|water|sleep|mood|cig|top|goal|ms|task|event|money|look|wheel|vis|month|reset|review|trip|pack|meal|shop|chore|lib)(:[A-Za-z0-9-]+){1,2}$/;
 const Store = {
   mem: new Map(),
   load() {

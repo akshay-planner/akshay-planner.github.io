@@ -1,6 +1,6 @@
 // Keeps a copy of the app on the device so it opens without internet.
-const CACHE = 'planner-2027-v4';
-const FILES = ['./', 'style.css', 'icons.js', 'art.js', 'store.js', 'parse.js', 'app.js', 'pages.js', 'sync.js', 'boot.js', 'manifest.webmanifest',
+const CACHE = 'planner-2027-v5';
+const FILES = ['./', 'style.css', 'icons.js', 'art.js', 'store.js', 'parse.js', 'app.js', 'pages.js', 'prepare.js', 'sync.js', 'boot.js', 'manifest.webmanifest',
   'fonts/figtree-latin-wght-normal.woff2', 'fonts/figtree-latin-wght-italic.woff2', 'fonts/fraunces-latin-opsz-normal.woff2',
   'icons/moon-180.png', 'icons/moon-192.png', 'icons/moon-512.png'];
 self.addEventListener('install', e => {
