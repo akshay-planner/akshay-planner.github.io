@@ -3,13 +3,14 @@ const isD = d => /^\d{4}-\d\d-\d\d$/.test(d || '') && !isNaN(toD(d));
 const isT = t => /^\d\d:\d\d$/.test(t || '');
 const clean = type => Store.list(type).map(x => ({ ...x, type, key: `${type}:${x.id}`, d: isD(x.d) ? x.d : '', time: isT(x.time) ? x.time : '' }));
 const onDay = (x, d) => x.d && x.d <= d && d <= (x.until || x.d);
-const items = () => [...clean('event').filter(e => e.d), ...googleEvents().filter(e => e.d), ...clean('task')].sort((a, b) => (a.d || '9').localeCompare(b.d || '9') || (a.time || '').localeCompare(b.time || '') || num(a.o) - num(b.o));
+// A trip shows from the planner itself, so its copy in Google Calendar is left out.
+const items = () => [...tripItems(), ...clean('event').filter(e => e.d && !(e.id.startsWith('trip-') && Store.get('trip:' + e.id.slice(5)))), ...googleEvents().filter(((own = new Set(Store.list('trip').map(x => tripG(x.id)))) => e => e.d && !own.has(e.g))()), ...clean('task')].sort((a, b) => (a.d || '9').localeCompare(b.d || '9') || (a.time || '').localeCompare(b.time || '') || num(a.o) - num(b.o));
 const near = d => { const n = diff(today(), d); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n === -1 ? 'Yesterday' : fmt(d, { weekday: 'short', day: 'numeric', month: 'short', ...(d.slice(0, 4) === today().slice(0, 4) ? {} : { year: 'numeric' }) }); };
 const endT = e => { const [h, m] = e.time.split(':').map(Number), t = (h * 60 + m + num(e.mins, 60)) % 1440; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
 
 function itemRow(it, o = {}) {
-  const ev = it.type === 'event', when = [o.date !== false && it.d ? near(it.d) : '', it.until && it.until > it.d ? `until ${near(it.until)}` : '', it.time ? (ev ? `${it.time} to ${endT(it)}` : it.time) : ev ? 'All day' : '', ev ? esc(it.cname) : ''].filter(Boolean).join(', ');
-  return `<li class="item">${ev ? `<span class="evi">${icon('calendar')}</span>` : tick(!!it.done, it.text, `id="t-${it.id}" data-act="task" data-id="${it.id}"`)}
+  const ev = it.type === 'event', when = [o.date !== false && it.d ? near(it.d) : '', it.until && it.until > it.d ? `until ${near(it.until)}` : '', it.time ? (ev ? `${it.time} to ${endT(it)}` : it.time) : ev && !it.trip ? 'All day' : '', ev ? esc(it.cname) : ''].filter(Boolean).join(', ');
+  return `<li class="item">${ev ? `<span class="evi">${icon(it.trip ? 'plane' : 'calendar')}</span>` : tick(!!it.done, it.text, `id="t-${it.id}" data-act="task" data-id="${it.id}"`)}
   <button class="ibody" data-act="item-edit" data-id="${esc(it.key)}"><span class="${it.done ? 'done' : ''}">${esc(ev ? it.title : it.text)}</span>${when ? `<small>${when}</small>` : ''}</button>${o.move ? `<button class="link" data-act="task-today" data-id="${it.id}" aria-label="Move ${esc(it.text)} to today">Move to today</button>` : ''}</li>`;
 }
 const quick = (d, ph) => `<form class="quick" data-form="quick" data-d="${d}"><div class="row"><input id="quick" name="text" maxlength="200" required autocomplete="off" enterkeyhint="done" placeholder="${ph}" aria-label="Add a task or event"><button class="btn">${icon('plus')} Add</button></div>
@@ -28,6 +29,7 @@ function quickShow(f) {
 let dayOpen = null;
 function finish() { dayOpen ? dayDlg(dayOpen) : $('#dlg').close(); }
 function editItem(key) {
+  if (key.startsWith('trip:')) return editTrip(key.slice(5));
   const g = key.startsWith('g:') && googleEvents().find(e => e.key === key), x = g || Store.get(key); if (!x) return; const ev = !key.startsWith('task:');
   if (g && !g.rw) {
     openDlg(esc(g.title), 'view', '', `<p>${near(g.d)}${g.time ? `, ${g.time} to ${endT(g)}` : ', all day'}${g.cname ? ' · ' + esc(g.cname) : ''}</p><p class="mut">${g.rep ? 'This event repeats, so change it in Google Calendar.' : 'You can view this event here. Change it in Google Calendar.'}</p>`);
@@ -67,12 +69,12 @@ const soonItems = d => items().filter(x => !x.done && x.d > d && x.d <= add(d, 7
 /* ---------- year at a glance ---------- */
 VIEWS.year = () => {
   const by = {}, t = today(); for (const x of items()) if (x.d) for (let d = x.d, n = 0; d <= (x.until || x.d) && n < 400; d = add(d, 1), n++) if (d.startsWith('2027')) (by[d] ||= []).push(x);
-  return head('Year at a glance', 'Choose a day to see it or add something.', `<div class="key"><span><i class="de"></i>Event</span><span><i class="dt"></i>Task</span></div>`) + `<div class="months">${Array.from({ length: 12 }, (_, m) => {
+  return head('Year at a glance', 'Choose a day to see it or add something.', `<div class="key"><span><i class="de"></i>Event</span><span><i class="dt"></i>Task</span><span><i class="dv"></i>Trip</span></div>`) + (nextTrip() ? `<p class="mut">Next trip: <b>${esc(nextTrip().place)}</b>, ${inDays(diff(t, nextTrip().d))}</p>` : '') + `<div class="months">${Array.from({ length: 12 }, (_, m) => {
     const p = `2027-${String(m + 1).padStart(2, '0')}`, n = new Date(2027, m + 1, 0).getDate(), lead = (new Date(2027, m, 1).getDay() + 6) % 7;
     return `<section class="card month ${t.startsWith(p) ? 'cur' : ''}" id="mo-${m + 1}"><h2>${fmt(p + '-01', { month: 'long' })}</h2><div class="mgrid"><b aria-hidden="true">M</b><b aria-hidden="true">T</b><b aria-hidden="true">W</b><b aria-hidden="true">T</b><b aria-hidden="true">F</b><b aria-hidden="true">S</b><b aria-hidden="true">S</b>${Array.from({ length: n }, (_, i) => {
-      const d = `${p}-${String(i + 1).padStart(2, '0')}`, l = by[d] || [], ev = l.filter(x => x.type === 'event').length, tk = l.length - ev;
-      const say = [ev && `${ev} ${ev === 1 ? 'event' : 'events'}`, tk && `${tk} ${tk === 1 ? 'task' : 'tasks'}`].filter(Boolean).join(', ');
-      return `<button id="y-${d}" data-act="day" data-d="${d}" ${i ? 'tabindex="-1"' : `style="grid-column:${lead + 1}"`} class="${(lead + i) % 7 > 4 ? 'we' : ''} ${l.length ? 'has' : ''} ${d === t ? 'now' : ''}" aria-label="${long(d)}${say ? ', ' + say : ''}">${i + 1}<span>${ev ? '<i class="de"></i>' : ''}${tk ? '<i class="dt"></i>' : ''}</span></button>`;
+      const d = `${p}-${String(i + 1).padStart(2, '0')}`, l = by[d] || [], ev = l.filter(x => x.type === 'event').length, tk = l.length - ev, away = l.find(x => x.trip);
+      const say = [away && 'trip to ' + esc(away.title), ev && `${ev} ${ev === 1 ? 'event' : 'events'}`, tk && `${tk} ${tk === 1 ? 'task' : 'tasks'}`].filter(Boolean).join(', ');
+      return `<button id="y-${d}" data-act="day" data-d="${d}" ${i ? 'tabindex="-1"' : `style="grid-column:${lead + 1}"`} class="${(lead + i) % 7 > 4 ? 'we' : ''} ${l.length ? 'has' : ''} ${away ? 'away' : ''} ${d === t ? 'now' : ''}" aria-label="${long(d)}${say ? ', ' + say : ''}">${i + 1}<span>${ev ? '<i class="de"></i>' : ''}${tk ? '<i class="dt"></i>' : ''}</span></button>`;
     }).join('')}</div></section>`;
   }).join('')}</div>`;
 };

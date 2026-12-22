@@ -82,7 +82,7 @@ const VIEWS = {
     const word = setting('word', ''), wk = week(d), q = nowQ() || 1;
     const goals = Store.list('goal'), inQ = Store.list('ms').filter(m => m.q === q && goals.some(g => g.id === m.goal)), next = inQ.filter(m => !m.done).slice(0, 5);
     const near7 = soonItems(d), hi = { morning: 'Good morning', day: 'Good afternoon', evening: 'Good evening', night: 'Good night' }[ph];
-    return `<section class="hero ${ph}">${hero(ph)}<div class="htext"><p>${long(d)}</p><h1>${hi}, ${esc(setting('name', 'Akshay'))}</h1><div class="chips"><span>${chip}</span>${word ? `<span>Your word: ${esc(word)}</span>` : `<a href="#settings">Choose your word</a>`}</div></div>
+    return `<section class="hero ${ph}">${hero(ph)}<div class="htext"><p>${long(d)}</p><h1>${hi}, ${esc(setting('name', 'Akshay'))}</h1><div class="chips"><span>${chip}</span>${word ? `<span>Your word: ${esc(word)}</span>` : `<a href="#settings">Choose your word</a>`}${nextTrip() && diff(d, nextTrip().d) <= 30 ? `<a href="#travel">${esc(nextTrip().place)} ${inDays(diff(d, nextTrip().d))}</a>` : ''}</div></div>
     <div class="bed" aria-hidden="true">${hs.slice(0, 12).map(h => flower(col(h.color).petal, checked(h.id, d), 'sway')).join('')}</div></section>
     ${sundayCard()}
     <section class="card"><div class="ch"><h2>Habit garden</h2><span class="mut">${hs.length ? `${done.length} of ${hs.length} flowers planted today` : ''}</span><a href="#habits">All habits ${icon('chevron-right')}</a></div>
@@ -91,6 +91,7 @@ const VIEWS = {
       return `<button id="h-${h.id}" class="plot" style="--bg:${c.bg};--c:${c.ink}" aria-pressed="${on}" data-act="check" data-id="${h.id}" data-d="${d}"><span class="pic">${icon(h.icon)}</span><span class="tick ${on ? 'on' : ''}">${on ? icon('check') : ''}</span><b>${esc(h.name)}</b><small>${t < 7 ? `${n} of ${t} this week` : on ? 'Done today' : 'Tap when done'}</small>${flower(c.petal, on)}</button>`;
     }).join('')}</div>` : `<div class="empty">${flower('#f2a3b3')}<p>Each habit you do plants a flower for the day.</p><button class="btn" data-act="habit-edit">${icon('plus')} Add your first habit</button></div>`}</section>
     ${todayPlan(d)}
+    ${choresToday()}
     <div class="two"><section class="card"><div class="ch"><h2>Top three for today</h2></div><ul class="top3">${[1, 2, 3].map(i => {
       const t = Store.get(`top:${d}:${i}`) || {};
       return `<li>${tick(!!t.done, 'Mark number ' + i + ' done', `id="tt${i}" data-act="top" data-i="${i}" data-d="${d}"`)}<input id="top${i}" class="${t.done ? 'done' : ''}" data-top="${i}" data-d="${d}" maxlength="140" value="${esc(t.text)}" placeholder="${['The most important thing', 'Then this', 'And this'][i - 1]}" aria-label="Top three, number ${i}"></li>`;
@@ -142,12 +143,11 @@ const VIEWS = {
     ${syncCard()}`;
   }
 };
-const soon = p => head(p[1], p[3]) + `<section class="card empty"><span class="pic">${icon(p[2])}</span><p>This page is coming in step 2.</p></section>`;
 
 /* ---------- drawing ---------- */
 function render(top) {
   const a = document.activeElement, fid = a && a !== document.body && a.id && $('#main').contains(a) ? a.id : null;
-  $('#main').innerHTML = `<div class="wrap ${top ? 'enter' : ''}">${(VIEWS[page] || (() => soon(PAGES[page])))()}</div>`;
+  $('#main').innerHTML = `<div class="wrap ${top ? 'enter' : ''}">${VIEWS[page]()}</div>`;
   if (top) { $('#main').scrollTop = 0; scrollTo(0, 0); }
   if (fid) document.getElementById(fid)?.focus({ preventScroll: true });
   if ($('#dlg').open && $('#dlg .dayview')) dayDlg(dayOpen);

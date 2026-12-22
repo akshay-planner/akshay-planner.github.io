@@ -75,6 +75,7 @@ VIEWS.review = () => {
   <div class="two">${columns('Mood', 'Average per month, from 1 (rough) to 5 (great).', mon('mood', v => num(v.m, NaN) + 1), 5, '#c0697c', v => dec(v) + ' of 5')}${columns('Sleep', 'Average hours a night.', mon('sleep', v => num(v.h, NaN)), 10, '#6f5fa8', v => dec(v) + ' hours')}
   ${columns('Cigarettes', 'Average a day, on the days you logged.', cig, Math.max(1, ...cig.filter(v => v != null)), '#8a7a5c', v => dec(v) + ' a day')}
   <section class="card"><div class="ch"><h2>Money</h2><a href="#money">By month ${icon('chevron-right')}</a></div><dl class="mny">${[['Income', mo.in], ['Spent', mo.out], ['Saved', mo.save], [mo.left < 0 ? 'Over by' : 'Left', Math.abs(mo.left)]].map(([k, v]) => `<div><dt>${k}</dt><dd>${eur(v)}</dd></div>`).join('')}</dl></section></div>
+  ${libReview()}
   <section class="card"><div class="ch"><h2>Life wheel</h2><a href="#wheel">Score again ${icon('chevron-right')}</a></div>${z ? `${wheelSvg(z.s, a !== z ? a.s : null)}<p class="mut dash">${fmt(z.d, { day: 'numeric', month: 'short', year: 'numeric' })}${a !== z ? `. Dashed line: ${fmt(a.d, { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}</p>` : '<p class="mut">Score your Life wheel once now and once in December to see the difference.</p>'}</section>
   <section class="card"><h2>Closing questions</h2><p class="mut">For the last days of December.</p>${LAST.map(([k, l]) => area('review:' + k, l)).join('')}</section>`;
 };
