@@ -8,20 +8,37 @@ const items = () => [...tripItems(), ...clean('event').filter(e => e.d && !(e.id
 const near = d => { const n = diff(today(), d); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n === -1 ? 'Yesterday' : fmt(d, { weekday: 'short', day: 'numeric', month: 'short', ...(d.slice(0, 4) === today().slice(0, 4) ? {} : { year: 'numeric' }) }); };
 const endT = e => { const [h, m] = e.time.split(':').map(Number), t = (h * 60 + m + num(e.mins, 60)) % 1440; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
 
+// A task can belong to a goal (goal: id) and carry its own subtasks (subs: [{id, text, done}]).
+const MAX_SUBS = 150;
+const subsOf = x => Array.isArray(x?.subs) ? x.subs.filter(s => s && s.id && s.text) : [];
+const goalOf = x => x.goal && Store.get('goal:' + x.goal);
+const openSubs = new Set(), openGoalDone = new Set();
+const goalOpts = cur => `<option value="">No goal</option>${Store.list('goal').map(g => `<option value="${g.id}" ${g.id === cur ? 'selected' : ''}>${esc(g.title)}</option>`).join('')}`;
+const subRow = (s = {}) => `<li data-sid="${esc(s.id || uid())}"><input type="checkbox" aria-label="Subtask done" ${s.done ? 'checked' : ''}><input type="text" data-sub maxlength="140" value="${esc(s.text)}" placeholder="Subtask" aria-label="Subtask" enterkeyhint="next" autocomplete="off"><button type="button" class="del" data-act="sub-row-del" aria-label="Remove subtask">${icon('x')}</button></li>`;
+function subList(it) {
+  return `<ul class="subs" id="sl-${it.id}">${subsOf(it).map(s => `<li>${tick(!!s.done, s.text, `id="s-${it.id}-${esc(s.id)}" data-act="sub" data-id="${it.id}" data-s="${esc(s.id)}"`)}<span class="${s.done ? 'done' : ''}">${esc(s.text)}</span></li>`).join('')}<li><form data-form="sub" data-id="${it.id}">${icon('plus')}<input id="sa-${it.id}" name="text" maxlength="140" placeholder="Add a subtask" aria-label="Add a subtask to ${esc(it.text)}" enterkeyhint="done" autocomplete="off"></form></li></ul>`;
+}
+function goalTasks(g) {
+  const l = items().filter(x => x.type === 'task' && x.goal === g.id), open = l.filter(x => !x.done), done = l.filter(x => x.done).sort((a, b) => num(b.doneAt) - num(a.doneAt)), show = openGoalDone.has(g.id);
+  return `<section class="gtasks"><h3>Tasks${l.length ? ` <small>${done.length} of ${l.length} done</small>` : ''}</h3>${l.length ? `<ul class="items">${[...open, ...(show ? done : [])].map(x => itemRow(x, { goal: false })).join('')}</ul>` : ''}${done.length ? `<button id="gd-${g.id}" class="link" data-act="goal-done" data-id="${g.id}" aria-expanded="${show}">${show ? 'Hide done' : `Show ${done.length} done`}</button>` : ''}
+  <form class="addline" data-form="goaltask" data-goal="${g.id}">${icon('plus')}<input id="gt-${g.id}" name="text" maxlength="200" placeholder="Add a task, like write CV 5 January" aria-label="Add a task to ${esc(g.title)}" enterkeyhint="done" autocomplete="off"></form></section>`;
+}
+
 function itemRow(it, o = {}) {
   const ev = it.type === 'event', when = [o.date !== false && it.d ? near(it.d) : '', it.until && it.until > it.d ? `until ${near(it.until)}` : '', it.time ? (ev ? `${it.time} to ${endT(it)}` : it.time) : ev && !it.trip ? 'All day' : '', ev ? esc(it.cname) : ''].filter(Boolean).join(', ');
-  return `<li class="item">${ev ? `<span class="evi">${icon(it.trip ? 'plane' : 'calendar')}</span>` : tick(!!it.done, it.text, `id="t-${it.id}" data-act="task" data-id="${it.id}"`)}
-  <button class="ibody" data-act="item-edit" data-id="${esc(it.key)}"><span class="${it.done ? 'done' : ''}">${esc(ev ? it.title : it.text)}</span>${when ? `<small>${when}</small>` : ''}</button>${o.move ? `<button class="link" data-act="task-today" data-id="${it.id}" aria-label="Move ${esc(it.text)} to today">Move to today</button>` : ''}</li>`;
+  const g = !ev && o.goal !== false && goalOf(it), sm = [when, g ? 'Goal: ' + esc(g.title) : ''].filter(Boolean).join(' · '), subs = ev ? [] : subsOf(it), opened = subs.length && openSubs.has(it.id);
+  return `<li class="item ${opened ? 'opened' : ''}">${ev ? `<span class="evi">${icon(it.trip ? 'plane' : 'calendar')}</span>` : tick(!!it.done, it.text, `id="t-${it.id}" data-act="task" data-id="${it.id}"`)}
+  <button class="ibody" data-act="item-edit" data-id="${esc(it.key)}"><span class="${it.done ? 'done' : ''}">${esc(ev ? it.title : it.text)}</span>${sm ? `<small>${sm}</small>` : ''}</button>${subs.length ? `<button id="so-${it.id}" class="subn" data-act="subs" data-id="${it.id}" aria-expanded="${!!opened}" aria-label="${subs.filter(s => s.done).length} of ${subs.length} subtasks done, ${esc(it.text)}">${subs.filter(s => s.done).length} of ${subs.length} ${icon('chevron-right')}</button>` : ''}${o.move ? `<button class="link" data-act="task-today" data-id="${it.id}" aria-label="Move ${esc(it.text)} to today">Move to today</button>` : ''}${opened ? subList(it) : ''}</li>`;
 }
 const quick = (d, ph) => `<form class="quick" data-form="quick" data-d="${d}"><div class="row"><input id="quick" name="text" maxlength="200" required autocomplete="off" enterkeyhint="done" placeholder="${ph}" aria-label="Add a task or event"><button class="btn">${icon('plus')} Add</button></div>
-  <div class="qp" hidden><div class="seg"><label><input type="radio" name="kind" value="task" checked><span>Task</span></label><label><input type="radio" name="kind" value="event"><span>Event</span></label></div><p id="qprev" aria-live="polite"></p>${writable().length > 1 ? `<select name="cal" aria-label="Calendar" hidden>${writable().map(c => `<option value="${esc(c.id)}" ${c.main ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>` : ''}</div></form>`;
+  <div class="qp" hidden><div class="seg"><label><input type="radio" name="kind" value="task" checked><span>Task</span></label><label><input type="radio" name="kind" value="event"><span>Event</span></label></div><p id="qprev" aria-live="polite"></p>${writable().length > 1 ? `<select name="cal" aria-label="Calendar" hidden>${writable().map(c => `<option value="${esc(c.id)}" ${c.main ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>` : ''}${Store.list('goal').length ? `<select name="goal" aria-label="Goal">${goalOpts('')}</select>` : ''}</div></form>`;
 function quickRead(f) {
   const p = parseQuick(f.elements.text.value), kind = f.dataset.touched ? f.elements.kind.value : p.kind;
   return { ...p, kind, d: (p.guessed && f.dataset.d) || p.d || f.dataset.d || (kind === 'event' ? today() : '') };
 }
 function quickShow(f) {
   const has = f.elements.text.value.trim(); f.querySelector('.qp').hidden = !has; if (!has) { delete f.dataset.touched; return; }
-  const p = quickRead(f); f.elements.kind.value = p.kind; if (f.elements.cal) f.elements.cal.hidden = p.kind !== 'event';
+  const p = quickRead(f); f.elements.kind.value = p.kind; if (f.elements.cal) f.elements.cal.hidden = p.kind !== 'event'; if (f.elements.goal) f.elements.goal.hidden = p.kind === 'event';
   $('#qprev').textContent = `${p.title} · ${p.d ? long(p.d) + (p.d.slice(0, 4) === today().slice(0, 4) ? '' : ' ' + p.d.slice(0, 4)) : 'no date'}${p.time ? ', ' + p.time : p.kind === 'event' ? ', all day' : ''}`;
 }
 
@@ -37,7 +54,8 @@ function editItem(key) {
   }
   openDlg(ev ? 'Edit event' : 'Edit task', 'item', esc(key), `<label>${ev ? 'Event' : 'Task'}<input name="title" required maxlength="200" value="${esc(ev ? x.title : x.text)}" autofocus></label>
   <div class="cols"><label>Date${ev ? '' : ' <span class="opt">optional</span>'}<input name="d" type="date" ${ev ? 'required' : ''} value="${esc(x.d)}"></label><label>Time <span class="opt">optional</span><input name="time" type="time" value="${esc(x.time)}"></label></div>
-  ${ev ? `<label>Length<select name="mins">${[...new Set([15, 30, 45, 60, 90, 120, 180, 240, 480, num(x.mins, 60)])].sort((a, b) => a - b).map(n => `<option value="${n}" ${n === num(x.mins, 60) ? 'selected' : ''}>${n < 60 ? n + ' minutes' : Math.floor(n / 60) + (n < 120 ? ' hour' : ' hours') + (n % 60 ? ` ${n % 60} minutes` : '')}</option>`).join('')}</select></label>` : ''}`);
+  ${ev ? `<label>Length<select name="mins">${[...new Set([15, 30, 45, 60, 90, 120, 180, 240, 480, num(x.mins, 60)])].sort((a, b) => a - b).map(n => `<option value="${n}" ${n === num(x.mins, 60) ? 'selected' : ''}>${n < 60 ? n + ' minutes' : Math.floor(n / 60) + (n < 120 ? ' hour' : ' hours') + (n % 60 ? ` ${n % 60} minutes` : '')}</option>`).join('')}</select></label>` : `<label>Goal <span class="opt">optional</span><select name="goal">${goalOpts(x.goal)}</select></label>
+  <fieldset><legend>Subtasks <span class="opt">optional</span></legend><ul class="subedit">${subsOf(x).map(subRow).join('')}</ul><button type="button" class="link" data-act="sub-row">${icon('plus')} Add a subtask</button></fieldset>`}`);
 }
 function dayDlg(d) {
   const dl = $('#dlg'), a = document.activeElement, fid = dl.contains(a) && a.id; dayOpen = d;
@@ -121,6 +139,11 @@ Object.assign(ACT, {
   'day-close'() { $('#dlg').close(); },
   day(b) { dayDlg(b.dataset.d); },
   task(b) { const k = 'task:' + b.dataset.id, x = Store.get(k); if (!x) return; patch(k, { done: !x.done, doneAt: x.done ? 0 : Date.now() }); render(); if (!x.done && !$('#dlg').open) petals(b.isConnected ? b : document.getElementById(b.id), '#9cc98f'); },
+  subs(b) { const id = b.dataset.id; openSubs.has(id) ? openSubs.delete(id) : openSubs.add(id); render(); },
+  sub(b) { const k = 'task:' + b.dataset.id, x = Store.get(k); if (!x) return; patch(k, { subs: subsOf(x).map(s => s.id === b.dataset.s ? { ...s, done: !s.done } : s) }); render(); },
+  'sub-row'() { const u = $('#dlg .subedit'); if (u.children.length >= MAX_SUBS) return toast(`A task can have up to ${MAX_SUBS} subtasks.`); u.insertAdjacentHTML('beforeend', subRow()); u.lastElementChild.querySelector('[data-sub]').focus(); },
+  'sub-row-del'(b) { const li = b.closest('li'), to = (li.nextElementSibling || li.previousElementSibling)?.querySelector('[data-sub]') || $('#dlg [data-act=sub-row]'); li.remove(); to.focus(); },
+  'goal-done'(b) { const id = b.dataset.id; openGoalDone.has(id) ? openGoalDone.delete(id) : openGoalDone.add(id); render(); },
   'task-today'(b) { patch('task:' + b.dataset.id, { d: today() }); render(); },
   'all-today'() { const t = today(); for (const x of clean('task')) if (!x.done && x.d && x.d < t) patch(x.key, { d: t }); render(); },
   'done-show'() { showDone = !showDone; render(); },
@@ -141,9 +164,19 @@ Object.assign(FORMS, {
   quick(f, v) {
     if (!v.text.trim()) return; const p = quickRead(f), o = Date.now();
     if (p.kind === 'event') Store.set('event:' + uid(), { title: p.title, d: p.d, time: p.time, mins: p.mins || 60, ...(v.cal ? { cal: v.cal } : {}), o });
-    else Store.set('task:' + uid(), { text: p.title, d: p.d, time: p.time, done: false, o });
+    else Store.set('task:' + uid(), { text: p.title, d: p.d, time: p.time, done: false, ...(v.goal ? { goal: v.goal } : {}), o });
     f.reset(); render(); $('#quick')?.focus();
     toast(`${p.kind === 'event' ? 'Event' : 'Task'} added${p.d ? ' for ' + near(p.d).replace(/^(Today|Tomorrow)/, x => x.toLowerCase()) : ''}`);
+  },
+  sub(f, v) {
+    const k = 'task:' + f.dataset.id, x = Store.get(k), text = v.text.trim(); if (!x || !text) return;
+    if (subsOf(x).length >= MAX_SUBS) return toast(`A task can have up to ${MAX_SUBS} subtasks.`);
+    patch(k, { subs: [...subsOf(x), { id: uid(), text, done: false }] }); render();
+  },
+  goaltask(f, v) {
+    if (!v.text.trim()) return; const p = parseQuick(v.text);
+    Store.set('task:' + uid(), { text: p.title, d: p.d || '', time: p.time || '', done: false, goal: f.dataset.goal, o: Date.now() }); render();
+    toast(`Task added${p.d ? ' for ' + near(p.d).replace(/^(Today|Tomorrow)/, x => x.toLowerCase()) : ''}`);
   },
   item(f, v) {
     const k = f.dataset.id, title = v.title.trim(); if (!title) return;
@@ -152,7 +185,7 @@ Object.assign(FORMS, {
       if (g) Sync.op({ type: 'upd', c: g.c, g: g.g, title, f: { title, d: v.d, time: v.time, mins: +v.mins, days: g.time || !g.until ? 1 : diff(g.d, g.until) + 1 } });
       finish(); render(); return;
     }
-    patch(k, k.startsWith('event:') ? { title, d: v.d, time: v.time, mins: +v.mins } : { text: title, d: v.d, time: v.time }); finish(); render();
+    patch(k, k.startsWith('event:') ? { title, d: v.d, time: v.time, mins: +v.mins } : { text: title, d: v.d, time: v.time, goal: v.goal || '', subs: [...f.querySelectorAll('.subedit li')].map(li => ({ id: li.dataset.sid, text: li.querySelector('[data-sub]').value.trim(), done: li.querySelector('[type=checkbox]').checked })).filter(s => s.text) }); finish(); render();
   },
   money(f, v) {
     const amt = parseEuro(v.amt), id = f.dataset.id;
@@ -165,5 +198,11 @@ document.addEventListener('input', e => {
   const f = e.target.form; if (!f) return;
   if (f.dataset.form === 'quick') { if (e.target.name === 'kind') f.dataset.touched = 1; quickShow(f); }
   if (f.dataset.form === 'money' && e.target.name === 'kind') f.elements.cat.innerHTML = catOpts(e.target.value);
+});
+// Enter in a subtask starts the next one instead of saving the whole window.
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.isComposing || !e.target.matches?.('.subedit [data-sub]')) return;
+  e.preventDefault(); const n = e.target.closest('li').nextElementSibling;
+  if (n) n.querySelector('[data-sub]').focus(); else if (e.target.value.trim()) ACT['sub-row']();
 });
 $('#dlg').addEventListener('close', () => { dayOpen = null; });
