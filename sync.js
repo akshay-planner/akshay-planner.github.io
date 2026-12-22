@@ -39,6 +39,7 @@ const Sync = {
     if (again) { again = false; this.soon(200); }
   },
   async once() {
+    // After an update that knows new kinds of items, ask for everything once: the old version skipped those.
     const me = conn, cur = LS.get('p27s:rev') || {}, ops = LS.keys('p27o:').slice(0, 100), sent = [];
     for (const q of sendable().slice(0, 500)) { const k = q.slice(5), r = Store.mem.get(k); if (r) sent.push([k, r]); else LS.del(q); }
     const cal = !!ops.length || sent.some(([k]) => k.startsWith('event:')) || Date.now() - lastCal > 300000;
@@ -47,7 +48,7 @@ const Sync = {
     try {
       // text/plain keeps this a simple request, which is what Google scripts accept
       const r = await fetch(`https://script.google.com/macros/s/${me.id}/exec`, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit', signal: stop.signal,
-        body: JSON.stringify({ key: me.key, store: cur.store, since: cur.rev || 0, changes: sent, ops: ops.map(k => ({ ...LS.get(k), id: k })), cal }) });
+        body: JSON.stringify({ key: me.key, store: cur.store, since: cur.knew === String(KEY_OK) ? cur.rev || 0 : 0, changes: sent, ops: ops.map(k => ({ ...LS.get(k), id: k })), cal }) });
       a = await r.json();
     } finally { clearTimeout(to); }
     if (conn !== me) return;
@@ -62,7 +63,7 @@ const Sync = {
     for (const id of a.opsDone) if (ops.includes(id)) LS.del(id);
     // a different or new Google sheet: send everything this device has
     if (cur.store && cur.store !== a.store) { for (const k of Store.mem.keys()) LS.set('p27q:' + k, 1); again = true; }
-    LS.set('p27s:rev', { store: a.store, rev: a.rev, types: a.types }); LS.set('p27s:last', Date.now());
+    LS.set('p27s:rev', { store: a.store, rev: a.rev, types: a.types, knew: String(KEY_OK) }); LS.set('p27s:last', Date.now());
     if (a.cal) {
       const kept = (gcal?.events || []).filter(e => a.cal.failed.includes(e.c)), n = { calendars: a.cal.calendars, events: [...a.cal.events, ...kept] };
       if (JSON.stringify(n) !== JSON.stringify(gcal)) { gcal = n; LS.set('p27c:cal', n); ch = true; }
