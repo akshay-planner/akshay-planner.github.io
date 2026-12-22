@@ -1,10 +1,10 @@
 // Keeps a copy of the app on the device so it opens without internet.
-const CACHE = 'planner-2027-v6';
-const FILES = ['./', 'style.css', 'icons.js', 'art.js', 'store.js', 'parse.js', 'app.js', 'pages.js', 'prepare.js', 'sync.js', 'boot.js', 'manifest.webmanifest',
+const CACHE = 'planner-2027-v7';
+const FILES = ['./', 'style.css', 'icons.js', 'art.js', 'store.js', 'parse.js', 'app.js', 'pages.js', 'prepare.js', 'reflect.js', 'sync.js', 'boot.js', 'manifest.webmanifest',
   'fonts/figtree-latin-wght-normal.woff2', 'fonts/figtree-latin-wght-italic.woff2', 'fonts/fraunces-latin-opsz-normal.woff2',
   'icons/moon-180.png', 'icons/moon-192.png', 'icons/moon-512.png'];
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
@@ -17,7 +17,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const net = fetch(req).then(r => { if (r.ok) e.waitUntil(cache.put(req, r.clone())); return r; });
+    const net = fetch(req.url, { cache: 'no-cache' }).then(r => { if (r.ok) e.waitUntil(cache.put(req, r.clone())); return r; });
     net.catch(() => {});
     const saved = await cache.match(req, { ignoreSearch: true }) || (req.mode === 'navigate' ? await cache.match('./') : null);
     if (!saved) return net;

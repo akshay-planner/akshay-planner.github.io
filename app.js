@@ -84,6 +84,7 @@ const VIEWS = {
     const near7 = soonItems(d), hi = { morning: 'Good morning', day: 'Good afternoon', evening: 'Good evening', night: 'Good night' }[ph];
     return `<section class="hero ${ph}">${hero(ph)}<div class="htext"><p>${long(d)}</p><h1>${hi}, ${esc(setting('name', 'Akshay'))}</h1><div class="chips"><span>${chip}</span>${word ? `<span>Your word: ${esc(word)}</span>` : `<a href="#settings">Choose your word</a>`}</div></div>
     <div class="bed" aria-hidden="true">${hs.slice(0, 12).map(h => flower(col(h.color).petal, checked(h.id, d), 'sway')).join('')}</div></section>
+    ${sundayCard()}
     <section class="card"><div class="ch"><h2>Habit garden</h2><span class="mut">${hs.length ? `${done.length} of ${hs.length} flowers planted today` : ''}</span><a href="#habits">All habits ${icon('chevron-right')}</a></div>
     ${hs.length ? `<div class="garden">${hs.map(h => {
       const c = col(h.color), on = checked(h.id, d), t = num(h.times, 7), n = wk.filter(x => checked(h.id, x)).length;
@@ -93,7 +94,7 @@ const VIEWS = {
     <div class="two"><section class="card"><div class="ch"><h2>Top three for today</h2></div><ul class="top3">${[1, 2, 3].map(i => {
       const t = Store.get(`top:${d}:${i}`) || {};
       return `<li>${tick(!!t.done, 'Mark number ' + i + ' done', `id="tt${i}" data-act="top" data-i="${i}" data-d="${d}"`)}<input id="top${i}" class="${t.done ? 'done' : ''}" data-top="${i}" data-d="${d}" maxlength="140" value="${esc(t.text)}" placeholder="${['The most important thing', 'Then this', 'And this'][i - 1]}" aria-label="Top three, number ${i}"></li>`;
-    }).join('')}</ul></section>
+    }).join('')}</ul>${weekBig()}</section>
     ${waterCard(d, true)}
     <section class="card sand"><div class="ch"><h2>Coming up</h2><a href="#goals">Goals ${icon('chevron-right')}</a></div>${near7.length ? `<ul class="items">${near7.map(x => itemRow(x)).join('')}</ul>` : ''}${next.length ? `<p class="mut">Open milestones for Q${q}</p><ul class="next">${next.map(m => { const g = goals.find(x => x.id === m.goal); return `<li>${blossom(col(AREAS[g.area]?.[0]).petal)}<span>${esc(m.text)}<small>${esc(g.title)}</small></span></li>`; }).join('')}</ul>` : `<p class="mut">${inQ.length ? `Every Q${q} milestone is done.` : `Milestones for Q${q} will show here once you add them to a goal.`}</p>`}</section>
     ${moodCard(d)}</div>`;
