@@ -12,16 +12,16 @@ const endT = e => { const [h, m] = e.time.split(':').map(Number), t = (h * 60 + 
 const MAX_SUBS = 150;
 const subsOf = x => Array.isArray(x?.subs) ? x.subs.filter(s => s && s.id && s.text) : [];
 const goalOf = x => x.goal && Store.get('goal:' + x.goal);
-const openSubs = new Set(), openGoalDone = new Set();
+const openSubs = new Set(), openGoalDone = new Set(), openGoalTasks = new Set(); // task lists on the Goals page start closed
 const goalOpts = cur => `<option value="">No goal</option>${Store.list('goal').map(g => `<option value="${g.id}" ${g.id === cur ? 'selected' : ''}>${esc(g.title)}</option>`).join('')}`;
 const subRow = (s = {}) => `<li data-sid="${esc(s.id || uid())}"><input type="checkbox" aria-label="Subtask done" ${s.done ? 'checked' : ''}><input type="text" data-sub maxlength="140" value="${esc(s.text)}" placeholder="Subtask" aria-label="Subtask" enterkeyhint="next" autocomplete="off"><button type="button" class="del" data-act="sub-row-del" aria-label="Remove subtask">${icon('x')}</button></li>`;
 function subList(it) {
   return `<ul class="subs" id="sl-${it.id}">${subsOf(it).map(s => `<li>${tick(!!s.done, s.text, `id="s-${it.id}-${esc(s.id)}" data-act="sub" data-id="${it.id}" data-s="${esc(s.id)}"`)}<span class="${s.done ? 'done' : ''}">${esc(s.text)}</span></li>`).join('')}<li><form data-form="sub" data-id="${it.id}">${icon('plus')}<input id="sa-${it.id}" name="text" maxlength="140" placeholder="Add a subtask" aria-label="Add a subtask to ${esc(it.text)}" enterkeyhint="done" autocomplete="off"></form></li></ul>`;
 }
 function goalTasks(g) {
-  const l = items().filter(x => x.type === 'task' && x.goal === g.id), open = l.filter(x => !x.done), done = l.filter(x => x.done).sort((a, b) => num(b.doneAt) - num(a.doneAt)), show = openGoalDone.has(g.id);
-  return `<section class="gtasks"><h3>Tasks${l.length ? ` <small>${done.length} of ${l.length} done</small>` : ''}</h3>${l.length ? `<ul class="items">${[...open, ...(show ? done : [])].map(x => itemRow(x, { goal: false })).join('')}</ul>` : ''}${done.length ? `<button id="gd-${g.id}" class="link" data-act="goal-done" data-id="${g.id}" aria-expanded="${show}">${show ? 'Hide done' : `Show ${done.length} done`}</button>` : ''}
-  <form class="addline" data-form="goaltask" data-goal="${g.id}">${icon('plus')}<input id="gt-${g.id}" name="text" maxlength="200" placeholder="Add a task, like write CV 5 January" aria-label="Add a task to ${esc(g.title)}" enterkeyhint="done" autocomplete="off"></form></section>`;
+  const l = items().filter(x => x.type === 'task' && x.goal === g.id), open = l.filter(x => !x.done), done = l.filter(x => x.done).sort((a, b) => num(b.doneAt) - num(a.doneAt)), show = openGoalDone.has(g.id), opened = openGoalTasks.has(g.id);
+  return `<section class="gtasks"><h3><button id="go-${g.id}" data-act="goal-tasks" data-id="${g.id}" aria-expanded="${opened}">Tasks <small>${l.length ? `${done.length} of ${l.length} done` : 'none yet'}</small>${icon('chevron-right')}</button></h3>${!opened ? '</section>' : `${l.length ? `<ul class="items">${[...open, ...(show ? done : [])].map(x => itemRow(x, { goal: false })).join('')}</ul>` : ''}${done.length ? `<button id="gd-${g.id}" class="link" data-act="goal-done" data-id="${g.id}" aria-expanded="${show}">${show ? 'Hide done' : `Show ${done.length} done`}</button>` : ''}
+  <form class="addline" data-form="goaltask" data-goal="${g.id}">${icon('plus')}<input id="gt-${g.id}" name="text" maxlength="200" placeholder="Add a task, like write CV 5 January" aria-label="Add a task to ${esc(g.title)}" enterkeyhint="done" autocomplete="off"></form></section>`}`;
 }
 
 function itemRow(it, o = {}) {
@@ -143,6 +143,7 @@ Object.assign(ACT, {
   sub(b) { const k = 'task:' + b.dataset.id, x = Store.get(k); if (!x) return; patch(k, { subs: subsOf(x).map(s => s.id === b.dataset.s ? { ...s, done: !s.done } : s) }); render(); },
   'sub-row'() { const u = $('#dlg .subedit'); if (u.children.length >= MAX_SUBS) return toast(`A task can have up to ${MAX_SUBS} subtasks.`); u.insertAdjacentHTML('beforeend', subRow()); u.lastElementChild.querySelector('[data-sub]').focus(); },
   'sub-row-del'(b) { const li = b.closest('li'), to = (li.nextElementSibling || li.previousElementSibling)?.querySelector('[data-sub]') || $('#dlg [data-act=sub-row]'); li.remove(); to.focus(); },
+  'goal-tasks'(b) { const id = b.dataset.id; openGoalTasks.has(id) ? openGoalTasks.delete(id) : openGoalTasks.add(id); render(); },
   'goal-done'(b) { const id = b.dataset.id; openGoalDone.has(id) ? openGoalDone.delete(id) : openGoalDone.add(id); render(); },
   'task-today'(b) { patch('task:' + b.dataset.id, { d: today() }); render(); },
   'all-today'() { const t = today(); for (const x of clean('task')) if (!x.done && x.d && x.d < t) patch(x.key, { d: t }); render(); },
