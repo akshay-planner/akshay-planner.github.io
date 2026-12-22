@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+<title>2027 Planner</title>
+<meta name="theme-color" content="#eef3ec">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="2027">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav id="side" aria-label="Planner sections"></nav>
+<div id="shade" data-act="menu-close"></div>
+<main id="main" tabindex="-1"></main>
+<nav id="tabs" aria-label="Main sections"></nav>
+<dialog id="dlg" aria-labelledby="dlg-title"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="icons.js"></script>
+<script src="art.js"></script>
+<script src="store.js"></script>
+<script src="parse.js"></script>
+<script src="app.js"></script>
+<script src="pages.js"></script>
+<script src="sync.js"></script>
+<script src="boot.js"></script>
+</body>
+</html>
