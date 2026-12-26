@@ -86,7 +86,7 @@ Object.assign(ACT, {
   tog(b) { const k = b.dataset.k, x = Store.get(k); if (!x?.text) { document.getElementById('tx-' + k.replace(/:/g, '-'))?.focus(); return; } patch(k, { done: !x.done }); render(); if (!x.done) petals(document.getElementById(b.id), '#b7a4e3'); },
   step(b) { const k = `reset:${b.dataset.w}:${b.dataset.id}`, on = !Store.get(k)?.on; Store.set(k, { on }); render(); if (on) petals(document.getElementById(b.id), '#b7a4e3'); },
   'step-del'(b) { const k = 'reset:step-' + b.dataset.id, old = steps().find(s => s.id === b.dataset.id); Store.del(k); render(); toast('Step removed', () => Store.set(k, { text: old.text, o: old.o })); },
-  'task-move'(b) { patch('task:' + b.dataset.id, { d: b.dataset.d }); render(); toast(b.dataset.d ? 'Moved to ' + near(b.dataset.d).replace(/^(Today|Tomorrow)$/, x => x.toLowerCase()) : 'Moved to No date in Things to do'); },
+  'task-move'(b) { patch('task:' + b.dataset.id, { d: b.dataset.d }); render(); toast(b.dataset.d ? 'Moved to ' + near(b.dataset.d).replace(/^(Today|Tomorrow)$/, x => x.toLowerCase()) : 'Moved to your Inbox'); },
   'task-drop'(b) { remove('task:' + b.dataset.id, 'Task deleted'); }
 });
 FORMS.step = (f, v) => { const text = v.text.trim(); if (!text) return; Store.set('reset:step-' + uid(), { text, o: Date.now() }); f.reset(); render(); $('#newstep')?.focus(); };

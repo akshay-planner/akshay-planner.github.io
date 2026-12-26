@@ -31,8 +31,8 @@ const AREAS = {
 const QN = ['Jan to Mar', 'Apr to Jun', 'Jul to Sep', 'Oct to Dec'];
 const MOODS = ['Rough', 'Low', 'Okay', 'Good', 'Great'];
 const NAV = [
-  ['Every day', [['today', 'Today', 'sun'], ['habits', 'Habits', 'sprout'], ['health', 'Health', 'heart']]],
-  ['Your year', [['lookback', 'Look back', 'history', 'What went well in 2026, and what you want to leave behind.'], ['wheel', 'Life wheel', 'flower-2', 'Score each part of your life and see where it needs care.'], ['goals', 'Goals', 'mountain'], ['vision', 'Vision board', 'image', 'Pictures and words for the year you want.'], ['todo', 'Things to do', 'star', 'Tasks with dates, including quick typing like “dentist Friday 15:00”.'], ['year', 'Year at a glance', 'calendar-days', 'All twelve months on one page.']]],
+  ['Every day', [['today', 'Today', 'sun'], ['todo', 'Inbox', 'inbox'], ['habits', 'Habits', 'sprout'], ['health', 'Health', 'heart']]],
+  ['Your year', [['lookback', 'Look back', 'history', 'What went well in 2026, and what you want to leave behind.'], ['wheel', 'Life wheel', 'flower-2', 'Score each part of your life and see where it needs care.'], ['goals', 'Goals', 'mountain'], ['vision', 'Vision board', 'image', 'Pictures and words for the year you want.'], ['year', 'Year at a glance', 'calendar-days', 'All twelve months on one page.']]],
   ['Life', [['travel', 'Travel', 'plane', 'Trips, packing lists and places to see.'], ['money', 'Money', 'wallet', 'Income, spending and savings in euros.'], ['home', 'Home and meals', 'house', 'Meal plan, shopping list and chores.'], ['library', 'Library', 'book', 'Books, films and series.']]],
   ['Reflect', [['months', 'Months', 'calendar', 'A plan and a short review for every month.'], ['sunday', 'Sunday reset', 'leaf', 'Close one week and prepare the next.'], ['review', 'Year in review', 'sparkles', 'Your whole 2027 in one place.']]],
   ['', [['settings', 'Settings and backup', 'sliders-horizontal']]]

@@ -1,4 +1,4 @@
-/* Things to do, Year at a glance, Money */
+/* Inbox, Year at a glance, Money */
 const isD = d => /^\d{4}-\d\d-\d\d$/.test(d || '') && !isNaN(toD(d));
 const isT = t => /^\d\d:\d\d$/.test(t || '');
 const clean = type => Store.list(type).map(x => ({ ...x, type, key: `${type}:${x.id}`, d: isD(x.d) ? x.d : '', time: isT(x.time) ? x.time : '' }));
@@ -72,15 +72,15 @@ VIEWS.todo = () => {
   const t = today(), all = items(), open = all.filter(x => x.type === 'event' ? (x.until || x.d) >= t : !x.done), wk = add(t, 7);
   const over = open.filter(x => x.type === 'task' && x.d && x.d < t), done = all.filter(x => x.done).sort((a, b) => num(b.doneAt) - num(a.doneAt));
   const sec = (h, l, o) => l.length ? `<section class="card"><div class="ch"><h2>${h}</h2><span class="mut">${l.length}</span>${o?.all && l.length > 1 ? `<button class="link" data-act="all-today">Move all to today</button>` : ''}</div><ul class="items">${l.map(x => itemRow(x, o)).join('')}</ul></section>` : '';
-  return head('Things to do', 'Type it the way you would say it.') + `<section class="card">${quick('', 'dentist Friday 15:00')}</section>` +
-    sec('Overdue', over, { move: true, all: true }) + sec('Today', open.filter(x => onDay(x, t)), { date: false }) + sec('Next 7 days', open.filter(x => x.d > t && x.d <= wk)) + sec('Later', open.filter(x => x.d > wk && (x.type === 'task' || x.d <= add(t, 30)))) + sec('No date', open.filter(x => !x.d)) +
-    (open.length ? '' : `<section class="card empty">${flower('#86b4e6')}<p>Nothing to do right now. Text with a time becomes an event, everything else becomes a task.</p></section>`) +
+  return head('Inbox', 'Drop every thought, task or idea here. Sort it later.') + `<section class="card">${quick('', 'What is on your mind?')}</section>` +
+    sec('To sort', open.filter(x => !x.d)) + sec('Overdue', over, { move: true, all: true }) + sec('Today', open.filter(x => onDay(x, t)), { date: false }) + sec('Next 7 days', open.filter(x => x.d > t && x.d <= wk)) +
+    (open.some(x => !x.d || x.d <= wk) ? '' : `<section class="card empty">${flower('#86b4e6')}<p>Your inbox is empty. A date like “Friday” gives a task its day, and a time makes it an event.</p></section>`) +
     (done.length ? `<section class="card"><div class="ch"><h2>Done</h2><button class="link" data-act="done-show" aria-expanded="${showDone}">${showDone ? 'Hide' : `Show ${done.length}`}</button></div>${showDone ? `<ul class="items">${done.slice(0, 100).map(x => itemRow(x)).join('')}</ul>` : ''}</section>` : '');
 };
 function todayPlan(d) {
   const all = items(), l = all.filter(x => onDay(x, d)), over = all.filter(x => x.type === 'task' && !x.done && x.d && x.d < d).length;
   if (!l.length && !over) return '';
-  return `<section class="card"><div class="ch"><h2>Today’s plan</h2><a href="#todo">${over ? `${over} overdue` : 'Things to do'} ${icon('chevron-right')}</a></div>${l.length ? `<ul class="items">${l.map(x => itemRow(x, { date: false })).join('')}</ul>` : '<p class="mut">Nothing planned for today.</p>'}</section>`;
+  return `<section class="card"><div class="ch"><h2>Today’s plan</h2><a href="#todo">${over ? `${over} overdue` : 'Inbox'} ${icon('chevron-right')}</a></div>${l.length ? `<ul class="items">${l.map(x => itemRow(x, { date: false })).join('')}</ul>` : '<p class="mut">Nothing planned for today.</p>'}</section>`;
 }
 const soonItems = d => items().filter(x => !x.done && x.d > d && x.d <= add(d, 7)).slice(0, 4);
 
