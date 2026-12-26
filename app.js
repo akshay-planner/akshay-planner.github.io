@@ -187,6 +187,7 @@ function editHabit(id) {
   const h = (id && Store.get('habit:' + id)) || { name: '', icon: 'footprints', color: Object.keys(COLORS)[Store.list('habit').length % 6], times: 7 };
   openDlg(id ? 'Edit habit' : 'New habit', 'habit', id, `<label>Habit<input name="name" required maxlength="40" value="${esc(h.name)}" autofocus></label>
   <label>How often<select name="times">${[7, 6, 5, 4, 3, 2, 1].map(n => `<option value="${n}" ${num(h.times, 7) === n ? 'selected' : ''}>${n === 7 ? 'Every day' : n === 1 ? 'Once a week' : n + ' times a week'}</option>`).join('')}</select></label>
+  <label>Steps <span class="opt">optional, one per line</span><textarea name="steps" maxlength="1000" rows="3">${esc(h.steps)}</textarea></label>
   <fieldset><legend>Colour</legend>${radios('color', Object.keys(COLORS), h.color, c => `<i style="background:${COLORS[c].petal}"></i>`)}</fieldset><fieldset><legend>Picture</legend>${radios('icon', HICONS, h.icon, n => `<i>${icon(n)}</i>`)}</fieldset>`);
 }
 function editGoal(id) {
@@ -256,7 +257,7 @@ const FORMS = {
   cig(f, v) { Store.set('cig:' + f.dataset.d, { n: Math.round(num(v.n)) }); render(); toast('Saved'); },
   habit(f, v) {
     const id = f.dataset.id || uid(), name = v.name.trim(); if (!name) return;
-    patch('habit:' + id, { name, times: +v.times, color: v.color, icon: v.icon, ...(f.dataset.id ? {} : { o: Date.now() }) }); $('#dlg').close(); render();
+    patch('habit:' + id, { name, times: +v.times, color: v.color, icon: v.icon, steps: v.steps.trim(), ...(f.dataset.id ? {} : { o: Date.now() }) }); $('#dlg').close(); render();
   },
   goal(f, v) {
     const id = f.dataset.id || uid(), title = v.title.trim(); if (!title) return;
