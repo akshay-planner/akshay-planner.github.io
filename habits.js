@@ -16,6 +16,8 @@ function habitStats(h) {
   const m = span(add(t, -29), 30);
   return { on, start, live, span, run, best, unit: times >= 7 ? 'day' : 'week', pct: m.want ? Math.round(Math.min(1, m.done / m.want) * 100) : null };
 }
+// Text with its web links made tappable; everything is escaped first or on its own.
+const linked = s => s.split(/(https?:\/\/[^\s<>"']+)/).map((x, i) => i % 2 ? `<a href="${esc(x)}" target="_blank" rel="noopener noreferrer">${esc(x.replace(/^https?:\/\/(www\.)?/, ''))}</a>` : esc(x)).join('');
 const many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 function yearMap(h, s) {
@@ -73,7 +75,7 @@ VIEWS.habits = () => {
     <div class="hn"><h2>${esc(h.name)}</h2><p class="mut">${n} of ${num(h.times, 7)} ${cur ? 'this week' : 'that week'}${s.run > 1 ? ` · ${many(s.run, s.unit)} in a row` : ''}</p>${sp.length ? `<button id="hs-${h.id}" class="hsteps" data-act="hsteps" data-id="${h.id}" aria-expanded="${!!o}" aria-label="${many(sp.length, 'step')}, ${esc(h.name)}">${many(sp.length, 'step')} ${icon('chevron-right')}</button>` : ''}</div>
     <div class="days">${wk.map(d => { const x = s.on.has(d); return `<button id="c-${h.id}-${d}" class="${x ? 'on' : ''} ${d === t ? 'now' : ''}" aria-pressed="${x}" aria-label="${esc(h.name)}, ${long(d)}" data-act="check" data-id="${h.id}" data-d="${d}" ${d > t ? 'disabled' : ''}><small>${fmt(d, { weekday: 'short' }).slice(0, 2)}</small><span>${x ? icon('check') : +d.slice(8)}</span></button>`; }).join('')}</div>
     <button class="hedit" data-act="habit-edit" data-id="${h.id}" aria-label="Edit ${esc(h.name)}">${icon('pencil')}</button>
-    <button id="hb-${h.id}" class="hbig ${on ? 'on' : ''}" aria-pressed="${on}" aria-label="${esc(h.name)}, today" data-act="check" data-id="${h.id}" data-d="${t}">${on ? blossom(c.petal) : icon('check')}<small>${on ? 'Done' : 'Today'}</small></button>${o ? `<ol class="slist">${sp.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}</section>`;
+    <button id="hb-${h.id}" class="hbig ${on ? 'on' : ''}" aria-pressed="${on}" aria-label="${esc(h.name)}, today" data-act="check" data-id="${h.id}" data-d="${t}">${on ? blossom(c.petal) : icon('check')}<small>${on ? 'Done' : 'Today'}</small></button>${o ? `<ol class="slist">${sp.map(x => `<li>${linked(x)}</li>`).join('')}</ol>` : ''}</section>`;
   }).join('')}</div>
   <div class="pager hpager"><button id="hw-p" class="round" data-act="hweek" data-n="-7" aria-label="Previous week">${icon('chevron-left')}</button><b>${fmt(wk[0], { day: 'numeric', month: 'short' })} to ${fmt(wk[6], { day: 'numeric', month: 'short' })}</b><button id="hw-n" class="round" data-act="hweek" data-n="7" aria-label="Next week" ${cur ? 'disabled' : ''}>${icon('chevron-right')}</button>${cur ? '' : '<button class="link" data-act="hweek" data-n="0">This week</button>'}</div>
   ${habitGraphs(hs)}` : `<section class="card empty">${flower('#b7a4e3')}<p>Start with one or two habits. You can make them daily or a few times a week.</p><button class="btn" data-act="habit-edit">${icon('plus')} Add your first habit</button></section>`);
