@@ -1,6 +1,6 @@
 /* Habits: today's ticks, the week, and the graphs */
 const MAP0 = '2026-12-21', MAPW = 27; // the year map starts on this Monday: two halves of 27 weeks
-let hPick = null, hNums = false; const hOpen = new Set(); // habits with their steps shown
+let hPick = null, hNums = false; const hOpen = new Set(), hMore = new Set(); // habits with their steps shown; on the phone, habits with their week open
 const stepsOf = h => String(h.steps || '').split('\n').map(x => x.trim()).filter(Boolean);
 
 // A habit counts from the day after it was made, or from its first tick if that is earlier. Today only counts once it is ticked.
@@ -70,19 +70,20 @@ VIEWS.habits = () => {
   const hs = Store.list('habit'), wk = week(hWeek), t = today(), cur = monday(t) === wk[0], done = hs.filter(h => checked(h.id, t)).length;
   return head('Habits', hs.length ? `${done} of ${hs.length} done today` : 'Small things, done often.', `<button class="btn" data-act="habit-edit">${icon('plus')} New habit</button>`) +
   (hs.length ? `<div class="hlist">${hs.map(h => {
-    const c = col(h.color), s = habitStats(h), n = wk.filter(d => s.on.has(d)).length, on = s.on.has(t), sp = stepsOf(h), o = sp.length && hOpen.has(h.id);
-    return `<section class="card habit ${on ? 'did' : ''}" style="--bg:${c.bg};--c:${c.ink}"><span class="pic">${icon(h.icon)}</span>
+    const c = col(h.color), s = habitStats(h), n = wk.filter(d => s.on.has(d)).length, on = s.on.has(t), sp = stepsOf(h), o = sp.length && hOpen.has(h.id), more = hMore.has(h.id);
+    return `<section class="card habit ${more ? 'more' : ''}" style="--bg:${c.bg};--c:${c.ink}"><span class="pic">${icon(h.icon)}</span><button id="hm-${h.id}" class="hmore" data-act="hmore" data-id="${h.id}" aria-expanded="${more}" aria-label="${esc(h.name)}, week and steps">${icon('chevron-right')}</button>
     <div class="hn"><h2>${esc(h.name)}</h2><p class="mut">${n} of ${num(h.times, 7)} ${cur ? 'this week' : 'that week'}${s.run > 1 ? ` · ${many(s.run, s.unit)} in a row` : ''}</p>${sp.length ? `<button id="hs-${h.id}" class="hsteps" data-act="hsteps" data-id="${h.id}" aria-expanded="${!!o}" aria-label="${many(sp.length, 'step')}, ${esc(h.name)}">${many(sp.length, 'step')} ${icon('chevron-right')}</button>` : ''}</div>
     <div class="days">${wk.map(d => { const x = s.on.has(d); return `<button id="c-${h.id}-${d}" class="${x ? 'on' : ''} ${d === t ? 'now' : ''}" aria-pressed="${x}" aria-label="${esc(h.name)}, ${long(d)}" data-act="check" data-id="${h.id}" data-d="${d}" ${d > t ? 'disabled' : ''}><small>${fmt(d, { weekday: 'short' }).slice(0, 2)}</small><span>${x ? icon('check') : +d.slice(8)}</span></button>`; }).join('')}</div>
     <button class="hedit" data-act="habit-edit" data-id="${h.id}" aria-label="Edit ${esc(h.name)}">${icon('pencil')}</button>
-    <button id="hb-${h.id}" class="hbig ${on ? 'on' : ''}" aria-pressed="${on}" aria-label="${esc(h.name)}, today" data-act="check" data-id="${h.id}" data-d="${t}">${on ? blossom(c.petal) : icon('check')}<small>${on ? 'Done' : 'Today'}</small></button>${o ? `<ol class="slist">${sp.map(x => `<li>${linked(x)}</li>`).join('')}</ol>` : ''}</section>`;
+    <button id="hb-${h.id}" class="hbig ${on ? 'on' : ''}" aria-pressed="${on}" aria-label="${esc(h.name)}, today" data-act="check" data-id="${h.id}" data-d="${t}">${on ? blossom(c.petal) : icon('check')}<small>${on ? 'Done' : 'Today'}</small></button>${o || (more && sp.length) ? `<ol class="slist ${o ? '' : 'phone'}">${sp.map(x => `<li>${linked(x)}</li>`).join('')}</ol>` : ''}</section>`;
   }).join('')}</div>
-  <div class="pager hpager"><button id="hw-p" class="round" data-act="hweek" data-n="-7" aria-label="Previous week">${icon('chevron-left')}</button><b>${fmt(wk[0], { day: 'numeric', month: 'short' })} to ${fmt(wk[6], { day: 'numeric', month: 'short' })}</b><button id="hw-n" class="round" data-act="hweek" data-n="7" aria-label="Next week" ${cur ? 'disabled' : ''}>${icon('chevron-right')}</button>${cur ? '' : '<button class="link" data-act="hweek" data-n="0">This week</button>'}</div>
+  <div class="pager hpager ${hs.some(h => hMore.has(h.id)) ? '' : 'idle'}"><button id="hw-p" class="round" data-act="hweek" data-n="-7" aria-label="Previous week">${icon('chevron-left')}</button><b>${fmt(wk[0], { day: 'numeric', month: 'short' })} to ${fmt(wk[6], { day: 'numeric', month: 'short' })}</b><button id="hw-n" class="round" data-act="hweek" data-n="7" aria-label="Next week" ${cur ? 'disabled' : ''}>${icon('chevron-right')}</button>${cur ? '' : '<button class="link" data-act="hweek" data-n="0">This week</button>'}</div>
   ${habitGraphs(hs)}` : `<section class="card empty">${flower('#b7a4e3')}<p>Start with one or two habits. You can make them daily or a few times a week.</p><button class="btn" data-act="habit-edit">${icon('plus')} Add your first habit</button></section>`);
 };
 Object.assign(ACT, {
   hpick(b) { hPick = b.dataset.id; render(); },
   hsteps(b) { const id = b.dataset.id; hOpen.has(id) ? hOpen.delete(id) : hOpen.add(id); render(); },
+  hmore(b) { const id = b.dataset.id; hMore.has(id) ? hMore.delete(id) : hMore.add(id); render(); },
   hnums() { hNums = !hNums; render(); }
 });
 

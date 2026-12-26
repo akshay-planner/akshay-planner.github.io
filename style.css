@@ -196,3 +196,13 @@ textarea { font: inherit; color: inherit; width: 100%; border: 1.4px solid #ccd4
   .mdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-top: 14px; } .mdays button { display: grid; justify-items: center; padding: 7px 0; border-radius: 13px; background: #f1f4f0; font-weight: 600; } .mdays small { font-size: 12px; font-weight: 400; color: var(--mut); } .mdays .now { box-shadow: inset 0 0 0 1.6px var(--green); } .mdays .on, .mdays .on small { background: var(--green); color: #fff; }
   .meals { display: block; } .mh, .mday, .mday > p { display: none; } .mday.sel { display: grid; gap: 12px; } .mday label > span { display: block; font-weight: 550; font-size: 13.5px; margin-bottom: 5px; } .meals input { min-height: 46px; } .mcopy { display: inline-flex; align-items: center; gap: 7px; justify-self: start; font-weight: 500; color: #4b544f; } .mcopy span { display: inline; }
 }
+
+/* ---------- habits on the phone: one short row each, tap it for the week and the steps ---------- */
+.hmore, .slist.phone { display: none; }
+@media (max-width: 760px) {
+  .hlist { gap: 8px; } .habit { position: relative; padding: 8px 10px 8px 12px; gap: 0 12px; border-radius: 18px; } .habit .pic { width: 36px; height: 36px; } .habit h2, .habit .hn .mut { padding-right: 26px; } .hbig { width: 54px; height: 48px; border-radius: 15px; } .hbig small { font-size: 11px; } .hbig .ic { width: 18px; height: 18px; } .hbig .blossom { width: 22px; height: 22px; }
+  .hmore { display: flex; align-items: center; justify-content: flex-end; position: absolute; left: 0; top: 0; right: 72px; height: 64px; padding-right: 8px; border-radius: 18px; color: var(--mut); } .hmore .ic { width: 16px; transition: transform .15s; } .hmore[aria-expanded=true] .ic { transform: rotate(90deg); }
+  .habit:not(.more) > :is(.days, .hedit, .slist), .hsteps, .hpager.idle { display: none; } .habit.more { row-gap: 10px; padding-bottom: 12px; } .slist.phone { display: grid; } .hpager { margin-top: 0; }
+}
+@media (max-width: 600px) { .plot b { font-size: 13.5px; padding-right: 18px; hyphens: auto; -webkit-hyphens: auto; } }
+@media (max-width: 600px) { .plot .flower { width: 26px; height: 46px; right: 12px; } }
