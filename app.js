@@ -41,6 +41,7 @@ const PAGES = Object.fromEntries(NAV.flatMap(g => g[1]).map(p => [p[0], p]));
 
 /* ---------- state ---------- */
 let page = 'today', hWeek = today(), hDay = today(), allCigs = false, lastDay = today(), lastPhase = '';
+let openGoal = null; const openQ = new Map(); // Goals page: one goal open at a time, and its current quarter
 const setting = (k, d) => Store.get('set:' + k)?.x ?? d;
 const checked = (id, d) => !!Store.get(`check:${id}:${d}`)?.on;
 const water = d => num(Store.get('water:' + d)?.n);
@@ -101,18 +102,6 @@ const VIEWS = {
     ${moodCard(d)}</div>`;
   },
 
-  habits() {
-    const hs = Store.list('habit'), wk = week(hWeek), t = today(), cur = monday(t) === wk[0], mon = t.slice(0, 7);
-    return head('Habits', 'Small things, done often.', `<button class="btn" data-act="habit-edit">${icon('plus')} New habit</button>`) +
-    (hs.length ? `<div class="pager"><button id="hw-p" class="round" data-act="hweek" data-n="-7" aria-label="Previous week">${icon('chevron-left')}</button><b>${fmt(wk[0], { day: 'numeric', month: 'short' })} to ${fmt(wk[6], { day: 'numeric', month: 'short', year: 'numeric' })}</b><button id="hw-n" class="round" data-act="hweek" data-n="7" aria-label="Next week" ${cur ? 'disabled' : ''}>${icon('chevron-right')}</button>${cur ? '' : '<button class="link" data-act="hweek" data-n="0">This week</button>'}</div>
-    <div class="hlist">${hs.map(h => {
-      const c = col(h.color), n = wk.filter(d => checked(h.id, d)).length, times = num(h.times, 7);
-      const m = [...Store.mem].filter(([k, r]) => k.startsWith(`check:${h.id}:${mon}`) && r.v?.on).length;
-      return `<section class="card habit" style="--bg:${c.bg};--c:${c.ink}"><span class="pic">${icon(h.icon)}</span><div class="hn"><h2>${esc(h.name)}</h2><p class="mut">${n} of ${times} this week · ${m} in ${fmt(t, { month: 'long' })}</p></div><button class="link" data-act="habit-edit" data-id="${h.id}" aria-label="Edit ${esc(h.name)}">${icon('pencil')} Edit</button>
-      <div class="days">${wk.map(d => { const on = checked(h.id, d); return `<button id="c-${h.id}-${d}" class="${on ? 'on' : ''} ${d === t ? 'now' : ''}" aria-pressed="${on}" aria-label="${esc(h.name)}, ${long(d)}" data-act="check" data-id="${h.id}" data-d="${d}" ${d > t ? 'disabled' : ''}><small>${fmt(d, { weekday: 'short' })}</small>${on ? blossom(c.petal) : `<span>${+d.slice(8)}</span>`}</button>`; }).join('')}</div></section>`;
-    }).join('')}</div>` : `<section class="card empty">${flower('#b7a4e3')}<p>Start with one or two habits. You can make them daily or a few times a week.</p><button class="btn" data-act="habit-edit">${icon('plus')} Add your first habit</button></section>`);
-  },
-
   health() {
     const d = hDay, t = today(), s = Store.get('sleep:' + d)?.h, c = Store.get('cig:' + d)?.n;
     const log = [...Store.mem].filter(([k, r]) => k.startsWith('cig:') && r.v).map(([k, r]) => [k.slice(4), num(r.v.n)]).sort((a, b) => a[0] < b[0] ? 1 : -1);
@@ -127,15 +116,18 @@ const VIEWS = {
   goals() {
     const gs = Store.list('goal'), q = nowQ();
     return head('Goals', 'What you want from 2027, one quarter at a time.', `<button class="btn" data-act="goal-edit">${icon('plus')} New goal</button>`) +
-    (gs.length ? gs.map(g => {
-      const [cn, ic] = AREAS[g.area] || AREAS.Growth, c = col(cn), { ms, pct, qDone } = goalStats(g), tgt = num(g.target);
-      return `<article class="card goal" style="--bg:${c.bg};--c:${c.ink}"><div class="gtop">${ring(pct, c.ink)}<div class="gt"><span class="area">${icon(ic)} ${esc(g.area)}</span><h2>${esc(g.title)}</h2>${g.why ? `<p><em>${esc(g.why)}</em></p>` : ''}</div>
-      <div class="gx">${tgt > 0 ? `<div class="count"><button id="gm-${g.id}" data-act="count" data-n="-1" data-id="${g.id}" aria-label="One less" ${num(g.count) ? '' : 'disabled'}>${icon('minus')}</button><span><b>${num(g.count)}</b> of ${tgt} ${esc(g.unit)}</span><button id="gp-${g.id}" data-act="count" data-n="1" data-id="${g.id}" aria-label="One more">${icon('plus')}</button></div>` : ''}<button class="link" data-act="goal-edit" data-id="${g.id}" aria-label="Edit ${esc(g.title)}">${icon('pencil')} Edit</button></div></div>
-      ${road(pct, c.ink, qDone, g.id)}
-      <div class="quarters">${QN.map((n, i) => `<section class="q ${qDone[i] ? 'full' : ''} ${q === i + 1 ? 'cur' : ''}"><h3>Q${i + 1} <small>${n}</small><span>${q === i + 1 ? 'Now' : ''}${qDone[i] ? blossom(c.ink) : ''}</span></h3><ul>${ms.filter(m => m.q === i + 1).map(m => `<li>${tick(!!m.done, m.text, `id="m-${m.id}" data-act="ms" data-id="${m.id}"`, c.ink)}<span class="${m.done ? 'done' : ''}">${esc(m.text)}</span><button class="del" data-act="ms-del" data-id="${m.id}" aria-label="Remove ${esc(m.text)}">${icon('x')}</button></li>`).join('')}</ul><form data-form="ms" data-goal="${g.id}" data-q="${i + 1}">${icon('plus')}<input id="add-${g.id}-${i + 1}" name="text" maxlength="140" placeholder="Add a milestone" aria-label="Add a milestone to Q${i + 1}" enterkeyhint="done" autocomplete="off"></form></section>`).join('')}</div>
+    (gs.length ? `<div class="glist">${gs.map(g => {
+      const [cn, ic] = AREAS[g.area] || AREAS.Growth, c = col(cn), { ms, pct, qDone } = goalStats(g), tgt = num(g.target), open = openGoal === g.id;
+      const next = ms.filter(m => !m.done).sort((a, b) => a.q - b.q || num(a.o) - num(b.o))[0], todo = Store.list('task').filter(x => x.goal === g.id && !x.done).length;
+      const top = `<h2><button id="gh-${g.id}" class="grow" data-act="goal-open" data-id="${g.id}" aria-expanded="${open}">${ring(pct, c.ink)}<span class="gt"><b>${esc(g.title)}</b><small class="gsub"><span class="area">${icon(ic)} ${esc(g.area)}</span>${todo ? `<span>${todo} open ${todo === 1 ? 'task' : 'tasks'}</span>` : ''}</small>${open ? '' : `<small class="gnext">${next ? `Next: ${esc(next.text)}` : ms.length ? 'All milestones done' : 'No milestones yet'}</small>`}</span>${icon('chevron-right')}</button></h2>`;
+      if (!open) return `<article class="card goal" style="--bg:${c.bg};--c:${c.ink}">${top}</article>`;
+      return `<article class="card goal open" style="--bg:${c.bg};--c:${c.ink}">${top}
+      <div class="gx">${g.why ? `<p><em>${esc(g.why)}</em></p>` : ''}${tgt > 0 ? `<div class="count"><button id="gm-${g.id}" data-act="count" data-n="-1" data-id="${g.id}" aria-label="One less" ${num(g.count) ? '' : 'disabled'}>${icon('minus')}</button><span><b>${num(g.count)}</b> of ${tgt} ${esc(g.unit)}</span><button id="gp-${g.id}" data-act="count" data-n="1" data-id="${g.id}" aria-label="One more">${icon('plus')}</button></div>` : ''}<button class="link" data-act="goal-edit" data-id="${g.id}" aria-label="Edit ${esc(g.title)}">${icon('pencil')} Edit</button></div>
+      ${g.first ? `<div class="first">${tick(!!g.firstDone, 'First step', `id="f-${g.id}" data-act="first" data-id="${g.id}"`, c.ink)}<p><b>First step${g.firstDone ? ', done' : ''}:</b> ${esc(g.first)}</p></div>` : ''}
       ${goalTasks(g)}
-      ${g.first ? `<div class="first">${tick(!!g.firstDone, 'First step', `id="f-${g.id}" data-act="first" data-id="${g.id}"`, c.ink)}<p><b>First step${g.firstDone ? ', done' : ''}:</b> ${esc(g.first)}</p></div>` : ''}</article>`;
-    }).join('') : `<section class="card empty">${road(0, '#4c7a57', [], 'none')}<p>Each goal gets its own path through the seasons, with milestones for every quarter.</p><button class="btn" data-act="goal-edit">${icon('plus')} Add your first goal</button></section>`);
+      <div class="quarters">${QN.map((n, i) => { const l = ms.filter(m => m.q === i + 1), key = `${g.id}-${i + 1}`, o = openQ.get(key) ?? i + 1 === (q || 1); return `<section class="q ${qDone[i] ? 'full' : ''} ${q === i + 1 ? 'cur' : ''}"><h3><button id="q-${key}" data-act="goal-q" data-id="${key}" aria-expanded="${o}">Q${i + 1} <small>${n}</small><span>${q === i + 1 ? 'Now' : ''}${q === i + 1 && l.length && !qDone[i] ? ' · ' : ''}${qDone[i] ? blossom(c.ink) : l.length ? `${l.filter(m => m.done).length} of ${l.length}` : ''}</span>${icon('chevron-right')}</button></h3>${o ? `<ul>${l.map(m => `<li>${tick(!!m.done, m.text, `id="m-${m.id}" data-act="ms" data-id="${m.id}"`, c.ink)}<span class="${m.done ? 'done' : ''}">${esc(m.text)}</span><button class="del" data-act="ms-del" data-id="${m.id}" aria-label="Remove ${esc(m.text)}">${icon('x')}</button></li>`).join('')}</ul><form data-form="ms" data-goal="${g.id}" data-q="${i + 1}">${icon('plus')}<input id="add-${g.id}-${i + 1}" name="text" maxlength="140" placeholder="Add a milestone" aria-label="Add a milestone to Q${i + 1}" enterkeyhint="done" autocomplete="off"></form>` : ''}</section>`; }).join('')}</div>
+      ${road(pct, c.ink, qDone, g.id)}</article>`;
+    }).join('')}</div>` : `<section class="card empty">${road(0, '#4c7a57', [], 'none')}<p>Each goal gets its own path through the seasons, with milestones for every quarter.</p><button class="btn" data-act="goal-edit">${icon('plus')} Add your first goal</button></section>`);
   },
 
   settings() {
@@ -230,6 +222,12 @@ const ACT = {
   cigs() { allCigs = !allCigs; render(); },
   'habit-edit'(b) { editHabit(b.dataset.id); },
   'goal-edit'(b) { editGoal(b.dataset.id); },
+  // Opening a goal closes the other one; the row you tapped stays where it is on the screen.
+  'goal-open'(b) {
+    const y = b.getBoundingClientRect().top, id = b.id; openGoal = openGoal === b.dataset.id ? null : b.dataset.id; render();
+    scrollBy(0, document.getElementById(id).getBoundingClientRect().top - y);
+  },
+  'goal-q'(b) { openQ.set(b.dataset.id, b.getAttribute('aria-expanded') !== 'true'); render(); },
   'habit-del'(b) { remove('habit:' + b.dataset.id, 'Habit deleted'); },
   'goal-del'(b) { remove('goal:' + b.dataset.id, 'Goal deleted'); },
   'ms-del'(b) { remove('ms:' + b.dataset.id, 'Milestone removed'); },
@@ -262,7 +260,7 @@ const FORMS = {
   },
   goal(f, v) {
     const id = f.dataset.id || uid(), title = v.title.trim(); if (!title) return;
-    patch('goal:' + id, { title, area: v.area, why: v.why.trim(), first: v.first.trim(), target: num(v.target), unit: v.unit.trim(), ...(f.dataset.id ? {} : { o: Date.now() }) }); $('#dlg').close(); render();
+    patch('goal:' + id, { title, area: v.area, why: v.why.trim(), first: v.first.trim(), target: num(v.target), unit: v.unit.trim(), ...(f.dataset.id ? {} : { o: Date.now() }) }); openGoal = id; $('#dlg').close(); render();
   },
   settings(f, v) { Store.set('set:name', { x: v.name.trim() || 'Akshay' }); Store.set('set:word', { x: v.word.trim() }); Store.set('set:water', { x: num(v.water, 8) }); toast('Saved'); }
 };
