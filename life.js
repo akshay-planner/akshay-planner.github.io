@@ -50,12 +50,14 @@ function after(d, every) {
 }
 const chores = () => Store.list('chore').map(c => ({ ...c, due: isD(c.due) ? c.due : today() })).sort((a, b) => a.due.localeCompare(b.due) || num(a.o) - num(b.o));
 const choreRow = (c, edit) => { const t = today(); return `<li class="item">${tick(false, c.name + ', done today', `id="ch-${c.id}" data-act="chore" data-id="${c.id}"`)}<${edit ? `button class="ibody" data-act="chore-edit" data-id="${c.id}"` : 'span class="ibody"'}><span>${esc(c.name)}</span><small>${c.due < t ? 'Since ' + near(c.due).replace('Yesterday', 'yesterday') : near(c.due)} · ${EVERY[c.every] || ''}</small></${edit ? 'button' : 'span'}></li>`; };
-let mealWeek = today();
+let mealWeek = today(), mealDay = null; // the phone shows one day, larger screens the whole week
+const MEALS = [['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['dinner', 'Dinner'], ['snacks', 'Snacks']];
 VIEWS.home = () => {
-  const t = today(), wk = week(mealWeek), cur = wk.includes(t), shop = Store.list('shop').sort((a, b) => !!a.on - !!b.on), got = shop.filter(x => x.on).length, ch = chores(), due = ch.filter(c => c.due <= t), later = ch.filter(c => c.due > t);
+  const t = today(), wk = week(mealWeek), cur = wk.includes(t), sel = wk.includes(mealDay) ? mealDay : cur ? t : wk[0], shop = Store.list('shop').sort((a, b) => !!a.on - !!b.on), got = shop.filter(x => x.on).length, ch = chores(), due = ch.filter(c => c.due <= t), later = ch.filter(c => c.due > t);
   return head('Home and meals', 'What to eat, what to buy, what to clean.') +
   `<section class="card"><div class="ch"><h2>Meals</h2></div><div class="pager"><button id="mw-p" class="round" data-act="meal-week" data-n="-7" aria-label="Previous week">${icon('chevron-left')}</button><b>${span(wk[0])}</b><button id="mw-n" class="round" data-act="meal-week" data-n="7" aria-label="Next week">${icon('chevron-right')}</button>${cur ? '' : '<button class="link" data-act="meal-week" data-n="0">This week</button>'}</div>
-  <div class="meals"><span></span><b aria-hidden="true">Lunch</b><b aria-hidden="true">Dinner</b>${wk.map(d => `<p class="${d === t ? 'now' : ''}">${fmt(d, { weekday: 'short' })} <small>${+d.slice(8)}</small></p>${['lunch', 'dinner'].map(m => `<input id="ml-${d}-${m}" data-save="meal:${d}:${m}" maxlength="120" value="${esc(txt(`meal:${d}:${m}`))}" aria-label="${m === 'lunch' ? 'Lunch' : 'Dinner'}, ${long(d)}" autocomplete="off">`).join('')}`).join('')}</div></section>
+  <div class="mdays" role="group" aria-label="Choose a day">${wk.map(d => `<button id="md-${d}" class="${d === sel ? 'on' : ''} ${d === t ? 'now' : ''}" aria-pressed="${d === sel}" aria-label="${long(d)}" data-act="meal-day" data-d="${d}"><small>${fmt(d, { weekday: 'short' }).slice(0, 2)}</small>${+d.slice(8)}</button>`).join('')}</div>
+  <div class="meals"><span class="mh"></span>${MEALS.map(m => `<b class="mh" aria-hidden="true">${m[1]}</b>`).join('')}<span class="mh"></span>${wk.map(d => `<div class="mday ${d === sel ? 'sel' : ''}"><p class="${d === t ? 'now' : ''}">${fmt(d, { weekday: 'short' })} <small>${+d.slice(8)}</small></p>${MEALS.map(([m, n]) => `<label><span>${n}</span><input id="ml-${d}-${m}" data-save="meal:${d}:${m}" maxlength="120" value="${esc(txt(`meal:${d}:${m}`))}" aria-label="${n}, ${long(d)}" autocomplete="off"></label>`).join('')}<button id="mc-${d}" class="mcopy" data-act="meal-copy" data-d="${d}" title="Copy from the day before" aria-label="Copy the day before into the empty fields of ${long(d)}">${icon('copy')}<span>Copy from the day before</span></button></div>`).join('')}</div></section>
   <div class="two"><section class="card"><div class="ch"><h2>Shopping list</h2>${got ? `<button class="link" data-act="shop-clear">Clear ticked</button>` : `<span class="mut">${shop.length || ''}</span>`}</div>${adder('shop', 'milk, eggs, bread')}
   ${shop.length ? `<ul class="items">${shop.map(x => `<li class="item">${tick(!!x.on, x.text, `id="shop-${x.id}" data-act="flip" data-k="shop:${x.id}"`)}<span class="ibody ${x.on ? 'done' : ''}">${esc(x.text)}</span><button class="del" data-act="drop" data-k="shop:${x.id}" aria-label="Remove ${esc(x.text)}">${icon('x')}</button></li>`).join('')}</ul>` : '<p class="mut pad">Nothing to buy. The list also works offline in the shop.</p>'}</section>
   <section class="card"><div class="ch"><h2>Chores</h2><button class="link" data-act="chore-edit">${icon('plus')} New chore</button></div>${ch.length ? `${due.length ? `<h3>To do now</h3><ul class="items">${due.map(c => choreRow(c, true)).join('')}</ul>` : ''}${later.length ? `<h3>Later</h3><ul class="items">${later.map(c => choreRow(c, true)).join('')}</ul>` : ''}` : '<p class="mut">Add things that come back, like cleaning the bathroom every 2 weeks.</p>'}</section></div>`;
@@ -108,6 +110,12 @@ Object.assign(ACT, {
   flip(b) { const k = b.dataset.k, x = Store.get(k); if (!x) return; patch(k, { on: !x.on }); render(); },
   drop(b) { remove(b.dataset.k, 'Removed'); },
   'shop-clear'() { removeAll(Store.list('shop').filter(x => x.on).map(x => 'shop:' + x.id), 'Ticked things cleared'); },
+  'meal-day'(b) { mealDay = b.dataset.d; render(); },
+  'meal-copy'(b) {
+    const d = b.dataset.d, l = MEALS.map(([m]) => [`meal:${d}:${m}`, txt(`meal:${add(d, -1)}:${m}`).trim()]).filter(([k, x]) => x && !txt(k).trim()).map(([k, x]) => [k, x, Store.get(k)]);
+    if (!l.length) return toast('Nothing to copy: the day before is empty, or this day is already filled.');
+    for (const [k, x] of l) Store.set(k, { x }); render(); toast('Copied from the day before', () => { for (const [k, , old] of l) Store.set(k, old); });
+  },
   'meal-week'(b) { const n = +b.dataset.n; mealWeek = n ? add(mealWeek, n) : today(); render(); },
   chore(b) {
     const k = 'chore:' + b.dataset.id, x = Store.get(k); if (!x) return; const r = b.getBoundingClientRect(), due = after(today(), x.every);
