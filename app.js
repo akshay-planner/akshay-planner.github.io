@@ -31,7 +31,7 @@ const AREAS = {
 const QN = ['Jan to Mar', 'Apr to Jun', 'Jul to Sep', 'Oct to Dec'];
 const MOODS = ['Rough', 'Low', 'Okay', 'Good', 'Great'];
 const NAV = [
-  ['Every day', [['today', 'Today', 'sun'], ['todo', 'Inbox', 'inbox'], ['habits', 'Habits', 'sprout'], ['health', 'Health', 'heart']]],
+  ['Every day', [['today', 'Today', 'sun'], ['work', 'Work', 'timer'], ['todo', 'Inbox', 'inbox'], ['habits', 'Habits', 'sprout'], ['health', 'Health', 'heart']]],
   ['Your year', [['lookback', 'Look back', 'history', 'What went well in 2026, and what you want to leave behind.'], ['wheel', 'Life wheel', 'flower-2', 'Score each part of your life and see where it needs care.'], ['goals', 'Goals', 'mountain'], ['vision', 'Vision board', 'image', 'Pictures and words for the year you want.'], ['year', 'Year at a glance', 'calendar-days', 'All twelve months on one page.']]],
   ['Life', [['travel', 'Travel', 'plane', 'Trips, packing lists and places to see.'], ['money', 'Money', 'wallet', 'Income, spending and savings in euros.'], ['home', 'Home and meals', 'house', 'Meal plan, shopping list and chores.'], ['library', 'Library', 'book', 'Books, films and series.']]],
   ['Reflect', [['months', 'Months', 'calendar', 'A plan and a short review for every month.'], ['sunday', 'Sunday reset', 'leaf', 'Close one week and prepare the next.'], ['review', 'Year in review', 'sparkles', 'Your whole 2027 in one place.']]],
@@ -83,8 +83,9 @@ const VIEWS = {
     const word = setting('word', ''), wk = week(d), q = nowQ() || 1;
     const goals = Store.list('goal'), inQ = Store.list('ms').filter(m => m.q === q && goals.some(g => g.id === m.goal)), next = inQ.filter(m => !m.done).slice(0, 5);
     const near7 = soonItems(d), hi = { morning: 'Good morning', day: 'Good afternoon', evening: 'Good evening', night: 'Good night' }[ph];
-    return `<section class="hero ${ph}">${hero(ph)}<div class="htext"><p>${long(d)}</p><h1>${hi}, ${esc(setting('name', 'Akshay'))}</h1><div class="chips"><span>${chip}</span>${word ? `<span>Your word: ${esc(word)}</span>` : `<a href="#settings">Choose your word</a>`}${nextTrip() && diff(d, nextTrip().d) <= 30 ? `<a href="#travel">${esc(nextTrip().place)} ${inDays(diff(d, nextTrip().d))}</a>` : ''}</div></div>
-    <div class="bed" aria-hidden="true">${hs.slice(0, 12).map(h => flower(col(h.color).petal, checked(h.id, d), 'sway')).join('')}</div></section>
+    const home = homeScene(ph, d);
+    return `<section class="hero ${ph}">${home.html}<div class="htext"><p>${long(d)}</p><h1>${hi}, ${esc(setting('name', 'Akshay'))}</h1><div class="chips">${homeChip(home.level)}<span>${chip}</span>${word ? `<span>Your word: ${esc(word)}</span>` : `<a href="#settings">Choose your word</a>`}${nextTrip() && diff(d, nextTrip().d) <= 30 ? `<a href="#travel">${esc(nextTrip().place)} ${inDays(diff(d, nextTrip().d))}</a>` : ''}</div></div></section>
+    ${timerCard()}
     ${sundayCard()}
     <div class="two"><section class="card"><div class="ch"><h2>Top three for today</h2></div><ul class="top3">${[1, 2, 3].map(i => {
       const t = Store.get(`top:${d}:${i}`) || {};
@@ -132,6 +133,7 @@ const VIEWS = {
 
   settings() {
     return head('Settings and backup', 'Your details, your data and your Google connection.') + `<section class="card"><h2>About you</h2><form class="fields" data-form="settings"><label>Your name<input id="s-name" name="name" maxlength="40" required value="${esc(setting('name', 'Akshay'))}"></label><label>Your word for 2027<input id="s-word" name="word" maxlength="60" value="${esc(setting('word', ''))}" placeholder="For example: steady"></label><label>Glasses of water a day<input id="s-water" name="water" type="number" min="1" max="20" required value="${num(setting('water', 8), 8)}"></label><button class="btn">Save</button></form></section>
+    ${workSettings()}
     <section class="card"><h2>Backup</h2><p class="mut">Download everything as one file. Restoring adds the items from the file, and if an item is in both places, the newer one is kept.</p><div class="row"><button class="btn" data-act="backup">Download backup</button><button class="btn white" data-act="restore">Restore from a file</button></div><input id="file" type="file" accept=".json,application/json" hidden></section>
     ${syncCard()}`;
   }

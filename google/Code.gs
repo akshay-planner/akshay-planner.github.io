@@ -6,7 +6,7 @@
 var DEPLOYMENT_ID = '';           // filled in after the first deployment, only used by setup()
 var TZ = 'Europe/Berlin';
 var CAL_FROM = '2026-12-01T00:00:00Z', CAL_TO = '2028-01-15T00:00:00Z';
-var KEY_OK = /^(set|habit|check|water|sleep|mood|cig|top|goal|ms|task|event|money|look|wheel|vis|month|reset|review|trip|pack|meal|shop|chore|lib)(:[A-Za-z0-9-]+){1,2}$/;
+var KEY_OK = /^(set|habit|check|water|sleep|mood|cig|top|goal|ms|task|event|money|look|wheel|vis|month|reset|review|trip|pack|meal|shop|chore|lib|work|label)(:[A-Za-z0-9-]+){1,2}$/;
 
 /** Run once in the editor: asks for permission, makes the sheet and prints the connection code. */
 function setup() {
