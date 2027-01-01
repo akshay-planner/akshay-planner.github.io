@@ -85,7 +85,6 @@ const VIEWS = {
     const near7 = soonItems(d), hi = { morning: 'Good morning', day: 'Good afternoon', evening: 'Good evening', night: 'Good night' }[ph];
     const home = homeScene(ph, d);
     return `<section class="hero ${ph}">${home.html}<div class="htext"><p>${long(d)}</p><h1>${hi}, ${esc(setting('name', 'Akshay'))}</h1><div class="chips">${homeChip(home.level)}<span>${chip}</span>${word ? `<span>Your word: ${esc(word)}</span>` : `<a href="#settings">Choose your word</a>`}${nextTrip() && diff(d, nextTrip().d) <= 30 ? `<a href="#travel">${esc(nextTrip().place)} ${inDays(diff(d, nextTrip().d))}</a>` : ''}</div></div></section>
-    ${timerCard()}
     ${sundayCard()}
     <div class="two"><section class="card"><div class="ch"><h2>Top three for today</h2></div><ul class="top3">${[1, 2, 3].map(i => {
       const t = Store.get(`top:${d}:${i}`) || {};
